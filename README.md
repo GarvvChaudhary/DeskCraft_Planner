@@ -2,6 +2,8 @@
 
 A 3D desk-setup daily planner. Finish your tasks, build scale-model cars part by part, and show them off on your trophy shelf.
 
+**Live:** https://garvvchaudhary.github.io/DeskCraft_Planner/
+
 ## Run it
 
 ```

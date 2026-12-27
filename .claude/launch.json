@@ -1,6 +1,32 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "deskcraft", "runtimeExecutable": "npx", "runtimeArgs": ["vite", "--port", "5174", "--host", "127.0.0.1", "--strictPort"], "port": 5174 }
+    {
+      "name": "deskcraft",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "--port",
+        "5174",
+        "--host",
+        "127.0.0.1",
+        "--strictPort"
+      ],
+      "port": 5174
+    },
+    {
+      "name": "deskcraft-pages",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "vite",
+        "preview",
+        "--port",
+        "4174",
+        "--host",
+        "127.0.0.1",
+        "--strictPort"
+      ],
+      "port": 4174
+    }
   ]
 }
