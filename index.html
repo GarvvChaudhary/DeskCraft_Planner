@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeskCraft Planner</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏎️</text></svg>" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span>🏎️</span> DeskCraft <small>planner</small></div>
+    <div class="page-switch" role="tablist" aria-label="Page">
+      <button data-page="room" class="on">🏠 Room</button>
+      <button data-page="planner">📋 Planner</button>
+    </div>
+    <div class="top-stats">
+      <span class="pill" id="hdr-credits" title="Credits">🪙 0</span>
+      <span class="pill" id="hdr-streak" title="Planner streak">🔥 0</span>
+      <span class="pill" id="hdr-car" title="Current build">🚗 0/9</span>
+      <span class="pill focus" id="hdr-focus" hidden></span>
+    </div>
+    <select id="room-select" aria-label="Room"></select>
+  </header>
+
+  <main class="viewport">
+   <div class="pages" id="pages">
+    <section class="page stage" id="page-room">
+      <div id="canvas"></div>
+      <div class="view-bar" role="toolbar" aria-label="Camera">
+        <button data-mode="orbit" class="on">🖥️ Desk</button>
+        <button data-mode="car">🔧 Build bay</button>
+        <button data-mode="shelf">🏆 Shelf</button>
+        <button data-mode="tour">🎬 Room tour</button>
+        <button data-mode="360">🌐 360°</button>
+        <button id="auto-rot" title="Auto-rotate">⟳</button>
+      </div>
+      <div class="pano-bar" id="pano-bar" hidden>
+        <span>Drag to look around</span>
+        <label class="btn sm">📷 Use my room photo (360°)<input type="file" id="pano-file" accept="image/*" hidden /></label>
+        <button class="btn sm ghost" id="pano-virtual">Virtual room</button>
+      </div>
+      <div class="caption" id="caption"></div>
+      <div class="build-card" id="build-card"></div>
+      <button class="edge-nav right" data-page="planner">Planner <span>→</span></button>
+    </section>
+    <section class="page planner-page" id="page-planner">
+    <button class="edge-nav left" data-page="room"><span>←</span> Room</button>
+    <aside class="panel">
+      <nav class="tabs" role="tablist">
+        <button data-tab="today" class="on">📋<span>Today</span></button>
+        <button data-tab="habits">🔁<span>Habits</span></button>
+        <button data-tab="stats">📊<span>Stats</span></button>
+        <button data-tab="bucket">🌠<span>Bucket</span></button>
+        <button data-tab="garage">🚗<span>Garage</span></button>
+        <button data-tab="shop">🛋️<span>Rooms</span></button>
+        <button data-tab="settings">⚙️<span>More</span></button>
+      </nav>
+      <div id="panel-body" class="panel-body"></div>
+    </aside>
+    </section>
+   </div>
+  </main>
+  <div id="toasts"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
