@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Car lab</title>
+<style>html,body{margin:0;height:100%;background:#202226;overflow:hidden}#v{width:100%;height:100%}#ui{position:fixed;top:10px;left:10px;font:12px monospace;color:#ccc}button{margin-right:4px}</style></head>
+<body><div id="v"></div><div id="ui"></div>
+<script type="module">
+// Dev-only viewer for tuning car models (not part of the build).
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { buildCar, CAR_SCALE } from '../src/scene/cars.js';
+import { PARTS } from '../src/data.js';
+const el = document.getElementById('v');
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(devicePixelRatio); r.setSize(innerWidth, innerHeight);
+r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; el.appendChild(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color(0x2a2c30);
+s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.01, 50); cam.position.set(0.55, 0.28, 0.6);
+const c = new OrbitControls(cam, r.domElement); c.target.set(0, 0.04, 0);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: 0.6 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
+const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(1, 2, 1); sun.castShadow = true; s.add(sun);
+const params = new URLSearchParams(location.search);
+const models = params.get('m') ? [params.get('m')] : ['gt', 'suv', 'roadster', 'formula'];
+if (params.get('m')) cam.position.set(Number(params.get('cx') ?? 0.32), Number(params.get('cy') ?? 0.12), Number(params.get('cz') ?? 0.3));
+const n = Number(params.get('parts') ?? PARTS.length);
+models.forEach((m, i) => { const car = buildCar(m, PARTS.slice(0, n).map((p) => p.id), ['#b3121d', '#2e5d4b', '#2f5fae', '#ff6a00'][i]); car.position.set(0, 0, models.length > 1 ? (i - 1.5) * 0.24 : 0); if (params.get('ns')) car.traverse((o) => { if (o.geometry?.type === 'PlaneGeometry') o.visible = false; }); s.add(car); });
+const q = (k) => { const u = new URLSearchParams(location.search); u.set('parts', k); return '?' + u; };
+document.getElementById('ui').innerHTML = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => `<a href="${q(k)}"><button>${k}</button></a>`).join('');
+r.setAnimationLoop(() => { c.update(); r.render(s, cam); });
+</script></body></html>

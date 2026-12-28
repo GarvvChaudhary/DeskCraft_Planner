@@ -2,55 +2,69 @@ import { state, addBucket, toggleBucket, deleteBucket, addBucketStep, toggleBuck
 import { BUCKET_CATS, BUCKET_PTS } from '../data.js';
 import { esc, fmtDate, today } from '../utils.js';
 import { toast } from './fx.js';
+import { icon } from './icons.js';
 
 let filter = 'active';
 let cat = 'all';
 const open = new Set();
+const serial = (i) => String(i + 1).padStart(3, '0');
 
 export function renderBucket(el) {
   const all = state.bucket;
   const doneN = all.filter((b) => b.done).length;
   const list = all.filter((b) => (filter === 'all' || (filter === 'done' ? b.done : !b.done)) && (cat === 'all' || b.category === cat));
   el.innerHTML = `
-  <div class="panel-h"><h2>Bucket list</h2><p class="muted">The big things you want to do in life. Break each into steps and pull a step into today. Achieving one is +${BUCKET_PTS} credits.</p></div>
-  <div class="card bucket-stats">
-    <div><b>${doneN}</b><small>achieved</small></div><div><b>${all.length - doneN}</b><small>dreaming</small></div>
-    <div class="bar-wrap"><div class="bar" style="width:${all.length ? (doneN / all.length) * 100 : 0}%"></div></div>
-  </div>
-  <form class="card add-form" id="bucket-form" autocomplete="off">
-    <div class="row"><input name="title" placeholder="Something to do before…" required maxlength="120"/><button class="btn">Add</button></div>
+  <header class="mast" data-rv>
+    <div class="mast-top"><span class="kicker">Section iv</span><span class="kicker">${doneN} done · ${all.length - doneN} to go</span></div>
+    <h1 class="display" data-split>Someday<em>the bucket list</em></h1>
+    <div class="rule double"></div>
+    <p class="lede narrow">The things worth a life. Break each one into steps and pull a step into today whenever you can. Crossing one off is worth <b>+${BUCKET_PTS}</b>.</p>
+  </header>
+
+  <form class="quick" id="bucket-form" autocomplete="off" data-rv>
+    <label class="kicker" for="b-title">Before I’m done, I want to…</label>
+    <div class="q-row"><input id="b-title" name="title" placeholder="See the northern lights" required maxlength="120"/><button class="btn">${icon('plus')}<span>Add</span></button></div>
     <div class="adv">
-      <label>Category<select name="category">${BUCKET_CATS.map((c) => `<option>${c}</option>`).join('')}</select></label>
-      <label>Target (year or date)<input name="target" placeholder="2027" maxlength="20"/></label>
+      <label>Kind<select name="category">${BUCKET_CATS.map((c) => `<option>${c}</option>`).join('')}</select></label>
+      <label>By when<input name="target" placeholder="2027" maxlength="20"/></label>
     </div>
   </form>
-  <div class="seg">${[['active', 'Dreaming'], ['done', 'Achieved'], ['all', 'All']].map(([v, l]) => `<button class="${filter === v ? 'on' : ''}" data-filter="${v}">${l}</button>`).join('')}</div>
-  <div class="chips">${['all', ...BUCKET_CATS].map((c) => `<button class="chip ${cat === c ? 'on' : ''}" data-cat="${c}">${c === 'all' ? 'All categories' : c}</button>`).join('')}</div>
-  <div class="bucket-list">
+
+  <div class="filters" data-rv>
+    <div class="views">${[['active', 'Still dreaming'], ['done', 'Done'], ['all', 'All']].map(([v, l]) => `<button class="${filter === v ? 'on' : ''}" data-filter="${v}">${l}</button>`).join('')}</div>
+    <div class="tags">${['all', ...BUCKET_CATS].map((c) => `<button class="tag ${cat === c ? 'on' : ''}" data-cat="${c}">${c === 'all' ? 'Everything' : c}</button>`).join('')}</div>
+  </div>
+
+  <div class="tickets">
     ${list.map((b) => {
+      const idx = all.indexOf(b);
       const sd = b.steps.filter((s) => s.done).length;
-      const pct = b.steps.length ? Math.round((sd / b.steps.length) * 100) : 0;
+      const pct = b.done ? 100 : b.steps.length ? Math.round((sd / b.steps.length) * 100) : 0;
       const isOpen = open.has(b.id);
-      return `<div class="card bucket ${b.done ? 'done' : ''}" data-id="${b.id}">
-        <div class="b-head">
-          <button class="chk" data-act="achieve" aria-label="Mark achieved">${b.done ? '✓' : ''}</button>
-          <div class="b-main" data-act="open"><div class="b-title">${esc(b.title)}</div>
-            <div class="t-meta">${b.category}${b.target ? ' · 🎯 ' + esc(b.target) : ''}${b.done ? ' · achieved ' + fmtDate(b.doneAt, { month: 'short', day: 'numeric', year: 'numeric' }) : ''} · ${sd}/${b.steps.length} steps</div>
-            <div class="bar-wrap thin"><div class="bar" style="width:${b.done ? 100 : pct}%"></div></div>
+      return `<article class="ticket ${b.done ? 'done' : ''} ${isOpen ? 'open' : ''}" data-id="${b.id}" data-rv>
+        <div class="tk-stub"><span class="kicker">No.</span><b>${serial(idx)}</b><span class="kicker">${esc(b.category)}</span></div>
+        <div class="tk-body">
+          <div class="tk-top"><span class="kicker">${b.target ? 'By ' + esc(b.target) : 'Someday'}</span><span class="kicker">${sd}/${b.steps.length} steps</span></div>
+          <h3 class="tk-title" data-act="open">${esc(b.title)}</h3>
+          <div class="tk-bar"><i style="width:${pct}%"></i></div>
+          <div class="tk-foot">
+            <button class="link" data-act="open">${isOpen ? 'Close' : b.steps.length ? 'Steps & notes' : 'Add steps'}</button>
+            <button class="btn sm ${b.done ? 'ghost' : ''}" data-act="achieve">${b.done ? 'Not yet' : 'I did it'}</button>
           </div>
-          <button class="icon" data-act="open" aria-label="Expand">${isOpen ? '▾' : '▸'}</button>
+          ${isOpen ? `<div class="tk-more">
+            ${b.steps.map((s) => `<div class="step ${s.done ? 'done' : ''}" data-sid="${s.id}">
+              <button class="chk sm ${s.done ? 'on' : ''}" data-act="step" aria-label="Step done"><svg viewBox="0 0 24 24"><rect x="2.5" y="2.5" width="19" height="19" rx="5"/><path d="M6.5 12.5l3.6 3.6L17.5 8.6"/></svg></button>
+              <span>${esc(s.text)}</span>
+              <button class="link" data-act="plan" title="Add to today’s tasks">To today</button>
+              <button class="ib" data-act="delstep" title="Remove step">${icon('x')}</button></div>`).join('')}
+            <form class="step-form q-row slim"><input name="step" placeholder="Next step…" maxlength="100"/><button class="btn sm">Add</button></form>
+            <label class="lined"><span>Notes</span><textarea data-notes rows="2" placeholder="Why it matters, the budget, who to go with">${esc(b.notes)}</textarea></label>
+            <div class="row end"><button class="link danger" data-act="del">Delete this dream</button></div>
+          </div>` : ''}
         </div>
-        ${isOpen ? `<div class="b-body">
-          ${b.steps.map((s) => `<div class="step ${s.done ? 'done' : ''}" data-sid="${s.id}">
-            <button class="chk sm" data-act="step">${s.done ? '✓' : ''}</button><span>${esc(s.text)}</span>
-            <button class="btn ghost sm" data-act="plan" title="Add as a task for today">+ Today</button>
-            <button class="icon" data-act="delstep">✕</button></div>`).join('')}
-          <form class="row step-form"><input name="step" placeholder="Add a step…" maxlength="100"/><button class="btn sm">Add step</button></form>
-          <label class="stack">Notes<textarea data-notes rows="2" placeholder="Why it matters, ideas, budget…">${esc(b.notes)}</textarea></label>
-          <div class="row end"><button class="btn ghost sm danger" data-act="del">Delete</button></div>
-        </div>` : ''}
-      </div>`;
-    }).join('') || `<p class="empty-s">${filter === 'done' ? 'Nothing achieved yet — your first one is coming.' : 'Add your first dream. Travel, a skill, a challenge…'}</p>`}
+        ${b.done ? `<div class="stamp"><b>Done</b><small>${fmtDate(b.doneAt, { month: 'short', day: 'numeric', year: 'numeric' })}</small></div>` : ''}
+      </article>`;
+    }).join('') || `<p class="quiet big">${filter === 'done' ? 'Nothing crossed off yet. The first one is the best one.' : 'Empty. Somewhere to go, something to learn, a thing you’ve always wanted to try.'}</p>`}
   </div>`;
 
   el.querySelector('#bucket-form').addEventListener('submit', (e) => {
@@ -75,7 +89,7 @@ export function renderBucket(el) {
       case 'achieve': return toggleBucket(id);
       case 'step': return toggleBucketStep(id, sid);
       case 'delstep': return deleteBucketStep(id, sid);
-      case 'plan': { const s = item.steps.find((x) => x.id === sid); addTask({ title: `${s.text} (${item.title})`, date: today(), category: 'personal', quadrant: 'q2' }); save(); return toast('Added to today’s plan.', 'good'); }
+      case 'plan': { const s = item.steps.find((x) => x.id === sid); addTask({ title: `${s.text} (${item.title})`, date: today(), category: 'personal', quadrant: 'q2' }); save(); return toast('Added to today.', 'good'); }
       case 'del': if (confirm(`Delete “${item.title}”?`)) deleteBucket(id);
     }
   };

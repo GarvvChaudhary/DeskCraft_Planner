@@ -23,15 +23,36 @@ Credits: tasks earn by priority (Schedule 20, Do now 15, Delegate 8, Later 5, Bi
 
 ## Features
 
-- **Today:** Big 3 priorities, time blocks, Eisenhower matrix, repeating tasks, carry over unfinished tasks, focus timer, daily reflection (mood, wins, gratitude, intention).
-- **Habits:** 7-day grid, streaks, best streak, streak freezes (earn one every 7 days).
-- **Stats:** KPIs, tasks per day, completion vs target, 17-week heatmap, by category and priority, productive hours, weekday averages, focus, mood, habit consistency, automatic insights, table view.
-- **Bucket list:** categories, target dates, step checklists, "+ Today" turns a step into a task, achievements.
-- **Rooms:** Productive Workspace, Gaming Battlestation, Minimal Zen Studio; decor shop.
-- **Camera:** desk, build bay, shelf, cinematic room tour, 360° look-around, and you can upload a real 360° photo of your own room.
+- **Today:** a dated masthead, the big three, a road that your car drives along as you finish tasks, quick add with plain-text shortcuts (below), list / hours / priority-matrix views, repeating tasks, carry-over of yesterday's leftovers, a focus dial and an end-of-day reflection.
+- **Habits:** 14-day chains, streaks, best streak, streak freezes (earn one every 7 days).
+- **Numbers:** headline figures, notes on what the numbers say, tasks per day, done rate against the unlock line, a 17-week heatmap, category, priority, hour, weekday, focus, mood and habit figures, and a table view.
+- **Someday (bucket list):** ticket cards with steps, target dates, "To today" for any step, and a stamp when it's done.
+- **Rooms:** Productive Workspace (oak slats, daylight window, bookcase), Gaming Battlestation (RGB, glass-panel PC, triple screens) and Minimal Zen Studio (shoji light, olive tree); a decor shop.
+- **Room lighting:** follows the clock (day from 6:00, night from 18:00) or can be fixed to day or night.
+- **Camera:** desk, build bay, shelf, a cinematic tour, 360° look-around, and your own 360° room photo.
+
+### Quick-add shortcuts
+
+`Write the report #work !1 @14:00 for 90m * daily`
+
+| Shortcut | Meaning |
+|---|---|
+| `#work`, `#health` … | category |
+| `!1` – `!4` | priority: do now, schedule, delegate, later |
+| `@14:00`, `@9am` | start time |
+| `30m`, `for 1.5h` | length |
+| `*` | one of the big three |
+| `daily`, `weekdays`, `weekly` | repeat |
+
+## How it's made
+
+- 3D: three.js with procedural PBR textures (wood, plaster, fabric, concrete), soft shadows, reflections captured from the room itself, and bloom on lights. The cars are lofted bodies with modelled wheels, brakes, engine and interior.
+- Motion: GSAP (letter-by-letter headlines, scroll-triggered reveals, counters, the page slide) and Lenis smooth scrolling.
+- Type: Fraunces, IBM Plex Sans and IBM Plex Mono, bundled locally.
+- `tools/carlab.html` is a dev-only studio for checking the car models (`npm run dev`, then open `/tools/carlab.html?m=gt`).
 
 ## Extending
 
 - New decor: add an entry to `DECOR` in `src/scene/decor.js` (id, cost, position, `build()`).
 - New room: add a builder in `src/scene/rooms.js` and an entry in `ROOMS` in `src/data.js`.
-- New car: add geometry to `GEO` in `src/scene/cars.js` and an entry in `CAR_MODELS`.
+- New car: add a definition to `DEF` in `src/scene/cars.js` and an entry in `CAR_MODELS`.

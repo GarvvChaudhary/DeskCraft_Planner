@@ -9,7 +9,7 @@ export const on = (type, fn) => bus.addEventListener(type, (e) => fn(e.detail));
 function fresh() {
   return {
     version: 1,
-    settings: { name: '', threshold: 0.5, room: 'work' },
+    settings: { name: '', threshold: 0.5, room: 'work', light: 'auto' },
     credits: 0,
     lifetimeCredits: 0,
     ledger: [],
@@ -248,7 +248,7 @@ export function toggleHabit(id, date = today()) {
     const s = habitStreak(h);
     if (s > 0 && s % 7 === 0 && !h.awarded.includes(s)) {
       h.awarded.push(s); h.freezes++;
-      emit('toast', { text: `${h.icon} ${s}-day streak! +1 streak freeze ❄️`, kind: 'good' });
+      emit("toast", { text: `${h.name}: ${s}-day streak. You earned a streak freeze.`, kind: "good" });
     }
   }
   save();
@@ -299,6 +299,7 @@ export function deleteBucket(id) { state.bucket = state.bucket.filter((b) => b.i
 
 /* ---------------- decor & rooms ---------------- */
 export function setRoom(id) { state.settings.room = id; save(); emit('room'); }
+export function setLight(mode) { state.settings.light = mode; save({ silent: true }); emit('room'); }
 export function buyDecor(item) {
   if (state.decor.owned.includes(item.id)) return;
   if (state.credits < item.cost) { emit('toast', { text: `Need ${item.cost - state.credits} more credits.`, kind: 'warn' }); return; }

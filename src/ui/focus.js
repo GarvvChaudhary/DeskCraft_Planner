@@ -12,9 +12,11 @@ function paint() {
   const t = fmt(focus.remaining);
   const el = document.getElementById('focus-time'); if (el) el.textContent = t;
   const ph = document.getElementById('focus-phase'); if (ph) ph.textContent = focus.phase === 'focus' ? 'Focus' : 'Break';
-  const btn = document.getElementById('focus-toggle'); if (btn) btn.textContent = focus.running ? 'Pause' : 'Start';
+  const btn = document.getElementById('focus-toggle'); if (btn) btn.textContent = focus.running ? 'Pause' : focus.remaining < focus.total ? 'Resume' : 'Start';
+  const arc = document.getElementById('focus-arc'); if (arc) arc.style.strokeDashoffset = String(focus.remaining / focus.total);
+  document.querySelector('.dial')?.classList.toggle('running', focus.running);
   const pill = document.getElementById('hdr-focus');
-  if (pill) { pill.hidden = !focus.running; pill.textContent = `⏱ ${t}`; }
+  if (pill) { pill.hidden = !focus.running; pill.innerHTML = `<b>${focus.phase === 'focus' ? 'Focus' : 'Break'}</b>${t}`; }
   document.title = focus.running ? `${t} · DeskCraft` : 'DeskCraft Planner';
 }
 

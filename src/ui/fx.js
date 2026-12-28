@@ -1,44 +1,39 @@
 import { esc } from '../utils.js';
+import { gsap } from './motion.js';
 
+/** A paper slip that slides in at the bottom right. */
 export function toast(text, kind = '') {
   const box = document.getElementById('toasts');
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
-  el.innerHTML = esc(text);
+  const label = kind === 'good' ? 'Nice' : kind === 'warn' ? 'Heads up' : 'Note';
+  el.innerHTML = `<small>${label}</small><span>${esc(text)}</span>`;
   box.appendChild(el);
-  setTimeout(() => el.classList.add('out'), 3200);
-  setTimeout(() => el.remove(), 3700);
+  gsap.fromTo(el, { y: 30, opacity: 0, rotate: -1.5 }, { y: 0, opacity: 1, rotate: 0, duration: 0.6, ease: 'expo.out' });
+  gsap.to(el, { x: 40, opacity: 0, duration: 0.4, delay: 3.6, ease: 'power2.in', onComplete: () => el.remove() });
 }
 
+/** Paper confetti: flat squares and strips that flutter as they fall. */
 export function confetti(n = 120) {
-  const colors = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef'];
+  const colors = ['#e2492f', '#2f5d50', '#b8893b', '#1a1814', '#2d5da8', '#f2eee6'];
   const layer = document.createElement('div');
   layer.className = 'confetti';
+  document.body.appendChild(layer);
+  const W = innerWidth, H = innerHeight;
   for (let i = 0; i < n; i++) {
     const p = document.createElement('i');
-    p.style.left = Math.random() * 100 + 'vw';
+    const strip = Math.random() < 0.35;
+    p.style.width = (strip ? 4 : 8 + Math.random() * 6) + 'px';
+    p.style.height = (strip ? 16 + Math.random() * 10 : 8 + Math.random() * 6) + 'px';
     p.style.background = colors[i % colors.length];
-    p.style.animationDelay = Math.random() * 0.6 + 's';
-    p.style.animationDuration = 2 + Math.random() * 1.6 + 's';
-    p.style.transform = `rotate(${Math.random() * 360}deg)`;
     layer.appendChild(p);
+    const x0 = W / 2 + (Math.random() - 0.5) * 200, y0 = H * 0.35;
+    gsap.set(p, { x: x0, y: y0, rotate: Math.random() * 360 });
+    gsap.to(p, { x: x0 + (Math.random() - 0.5) * W * 0.9, y: y0 - 120 - Math.random() * 260, duration: 0.7, ease: 'power3.out' });
+    gsap.to(p, { y: H + 40, duration: 2.2 + Math.random() * 1.4, delay: 0.6, ease: 'power1.in' });
+    gsap.to(p, { rotate: `+=${360 + Math.random() * 720}`, rotateX: 720, duration: 3.2, ease: 'none' });
   }
-  document.body.appendChild(layer);
-  setTimeout(() => layer.remove(), 4500);
-}
-
-/** Progress ring with a tick at the unlock threshold. */
-export function ring(ratio, threshold, size = 96, label = '') {
-  const r = size / 2 - 8, c = 2 * Math.PI * r;
-  const hit = ratio >= threshold && ratio > 0;
-  const a = threshold * 2 * Math.PI - Math.PI / 2;
-  const tx = size / 2 + Math.cos(a) * r, ty = size / 2 + Math.sin(a) * r;
-  return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${Math.round(ratio * 100)}% complete">
-    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="ring-bg"/>
-    <circle cx="${size / 2}" cy="${size / 2}" r="${r}" class="ring-fg ${hit ? 'hit' : ''}" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - ratio)}" transform="rotate(-90 ${size / 2} ${size / 2})"/>
-    <circle cx="${tx}" cy="${ty}" r="4" class="ring-tick"/>
-    <text x="50%" y="50%" dy="0.35em" text-anchor="middle" class="ring-txt">${label || Math.round(ratio * 100) + '%'}</text>
-  </svg>`;
+  setTimeout(() => layer.remove(), 4800);
 }
 
 export function beep() {
@@ -50,5 +45,15 @@ export function beep() {
       g.gain.setValueAtTime(0.15, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.22);
       o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.25);
     });
+  } catch { /* audio unavailable */ }
+}
+
+/** A tiny tick sound when a task is checked. */
+export function tick() {
+  try {
+    const ctx = new AudioContext(), o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.setValueAtTime(1400, ctx.currentTime); o.frequency.exponentialRampToValueAtTime(700, ctx.currentTime + 0.08);
+    g.gain.setValueAtTime(0.06, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.12);
+    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.13);
   } catch { /* audio unavailable */ }
 }

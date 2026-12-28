@@ -3,65 +3,79 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#151412" />
   <title>DeskCraft Planner</title>
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏎️</text></svg>" />
-  <link rel="stylesheet" href="/src/style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%231a1814'/><text x='16' y='23' font-family='Georgia' font-style='italic' font-size='20' fill='%23f2eee6' text-anchor='middle'>d</text><circle cx='24' cy='9' r='3' fill='%23e2492f'/></svg>" />
 </head>
-<body>
+<body class="on-room">
+  <div id="intro" aria-hidden="true">
+    <div class="intro-inner">
+      <div class="intro-word">DeskCraft</div>
+      <div class="intro-rule"></div>
+      <div class="intro-sub">Plan the day · build the car</div>
+    </div>
+  </div>
+
   <header class="topbar">
-    <div class="brand"><span>🏎️</span> DeskCraft <small>planner</small></div>
-    <div class="page-switch" role="tablist" aria-label="Page">
-      <button data-page="room" class="on">🏠 Room</button>
-      <button data-page="planner">📋 Planner</button>
-    </div>
+    <a class="brand" href="#" data-page="room" aria-label="DeskCraft — room"><i>d</i><span>DeskCraft</span></a>
+    <nav class="page-switch" aria-label="Page">
+      <button data-page="room" class="on"><span class="num">01</span>Room</button>
+      <button data-page="planner"><span class="num">02</span>Planner</button>
+      <span class="ps-line"></span>
+    </nav>
     <div class="top-stats">
-      <span class="pill" id="hdr-credits" title="Credits">🪙 0</span>
-      <span class="pill" id="hdr-streak" title="Planner streak">🔥 0</span>
-      <span class="pill" id="hdr-car" title="Current build">🚗 0/9</span>
-      <span class="pill focus" id="hdr-focus" hidden></span>
+      <span class="stat" id="hdr-credits" title="Credits"></span>
+      <span class="stat" id="hdr-streak" title="Planner streak"></span>
+      <span class="stat" id="hdr-car" title="Current build"></span>
+      <span class="stat focus" id="hdr-focus" hidden></span>
     </div>
-    <select id="room-select" aria-label="Room"></select>
   </header>
 
   <main class="viewport">
-   <div class="pages" id="pages">
-    <section class="page stage" id="page-room">
-      <div id="canvas"></div>
-      <div class="view-bar" role="toolbar" aria-label="Camera">
-        <button data-mode="orbit" class="on">🖥️ Desk</button>
-        <button data-mode="car">🔧 Build bay</button>
-        <button data-mode="shelf">🏆 Shelf</button>
-        <button data-mode="tour">🎬 Room tour</button>
-        <button data-mode="360">🌐 360°</button>
-        <button id="auto-rot" title="Auto-rotate">⟳</button>
-      </div>
-      <div class="pano-bar" id="pano-bar" hidden>
-        <span>Drag to look around</span>
-        <label class="btn sm">📷 Use my room photo (360°)<input type="file" id="pano-file" accept="image/*" hidden /></label>
-        <button class="btn sm ghost" id="pano-virtual">Virtual room</button>
-      </div>
-      <div class="caption" id="caption"></div>
-      <div class="build-card" id="build-card"></div>
-      <button class="edge-nav right" data-page="planner">Planner <span>→</span></button>
-    </section>
-    <section class="page planner-page" id="page-planner">
-    <button class="edge-nav left" data-page="room"><span>←</span> Room</button>
-    <aside class="panel">
-      <nav class="tabs" role="tablist">
-        <button data-tab="today" class="on">📋<span>Today</span></button>
-        <button data-tab="habits">🔁<span>Habits</span></button>
-        <button data-tab="stats">📊<span>Stats</span></button>
-        <button data-tab="bucket">🌠<span>Bucket</span></button>
-        <button data-tab="garage">🚗<span>Garage</span></button>
-        <button data-tab="shop">🛋️<span>Rooms</span></button>
-        <button data-tab="settings">⚙️<span>More</span></button>
-      </nav>
-      <div id="panel-body" class="panel-body"></div>
-    </aside>
-    </section>
-   </div>
+    <div class="pages" id="pages">
+      <section class="page stage" id="page-room" aria-label="Room">
+        <div id="canvas"></div>
+        <div class="vignette"></div>
+        <div class="room-title" id="room-title"></div>
+        <div class="view-bar" role="toolbar" aria-label="Camera">
+          <button data-mode="orbit" class="on">Desk</button>
+          <button data-mode="car">Build bay</button>
+          <button data-mode="shelf">Shelf</button>
+          <button data-mode="tour">Tour</button>
+          <button data-mode="360">360°</button>
+          <span class="vb-sep"></span>
+          <button id="auto-rot" class="ico-btn" title="Auto-rotate" aria-label="Auto-rotate"></button>
+          <button id="light-btn" class="ico-btn" title="Lighting" aria-label="Lighting"></button>
+        </div>
+        <div class="room-picker" id="room-picker" aria-label="Choose room"></div>
+        <div class="pano-bar" id="pano-bar" hidden>
+          <span>Drag to look around</span>
+          <label class="chip-btn">Use my own 360° photo<input type="file" id="pano-file" accept="image/*" hidden /></label>
+          <button class="chip-btn ghost" id="pano-virtual">Virtual room</button>
+        </div>
+        <div class="caption" id="caption"></div>
+        <button class="build-card" id="build-card" aria-label="Open the garage"></button>
+        <button class="edge-nav right" data-page="planner"><span>Planner</span></button>
+      </section>
+
+      <section class="page planner-page" id="page-planner" aria-label="Planner">
+        <button class="edge-nav left" data-page="room"><span>Room</span></button>
+        <nav class="index" aria-label="Sections">
+          <button data-tab="today" class="on"><span class="num">i</span>Today</button>
+          <button data-tab="habits"><span class="num">ii</span>Habits</button>
+          <button data-tab="stats"><span class="num">iii</span>Numbers</button>
+          <button data-tab="bucket"><span class="num">iv</span>Someday</button>
+          <button data-tab="garage"><span class="num">v</span>Garage</button>
+          <button data-tab="shop"><span class="num">vi</span>Rooms</button>
+          <button data-tab="settings"><span class="num">vii</span>Settings</button>
+        </nav>
+        <div class="sheet-wrap">
+          <div id="panel-body" class="sheet"><div id="sheet-inner"></div></div>
+        </div>
+      </section>
+    </div>
   </main>
-  <div id="toasts"></div>
+  <div id="toasts" aria-live="polite"></div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

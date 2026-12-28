@@ -1,8 +1,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { buildRoom, ANCHORS, HOME_VIEW, TOUR, shelfSlots } from './rooms.js';
-import { buildCar, carPart } from './cars.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { buildRoom, ANCHORS, HOME_VIEW, TOUR, shelfSlots, isNight } from './rooms.js';
+import { buildCar, carPart, tickGhost } from './cars.js';
 import { DECOR } from './decor.js';
 import { state, on, dayStats, plannerStreak, tasksOn, emit } from '../store.js';
 import { today, fmtDate } from '../utils.js';
@@ -11,22 +15,33 @@ import { modelById, PARTS } from '../data.js';
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 export function createScene(container, { onCaption } = {}) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0c0d10);
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  const studioEnv = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = studioEnv;
   scene.environmentIntensity = 0.35;
+  let roomEnv = null;
 
   const camera = new THREE.PerspectiveCamera(50, 1, 0.01, 200);
   camera.position.copy(HOME_VIEW.pos);
+  /* ---------- post: MSAA render target -> bloom on emissives -> tone map ---------- */
+  const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+  const composer = new EffectComposer(renderer, rt);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.5, 2.2);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.target.copy(HOME_VIEW.target);
@@ -38,33 +53,51 @@ export function createScene(container, { onCaption } = {}) {
   screenTex.colorSpace = THREE.SRGBColorSpace;
   const screenMat = new THREE.MeshBasicMaterial({ map: screenTex, toneMapped: false });
   screenMat.userData.keep = true;
+  const SERIF = "'Fraunces Variable', Georgia, serif", MONO = "'IBM Plex Mono', ui-monospace, monospace", SANS = "'IBM Plex Sans', system-ui, sans-serif";
   function drawScreen() {
     const g = screenCanvas.getContext('2d'), W = 1024, H = 440;
-    const gaming = state.settings.room === 'gaming';
-    g.fillStyle = gaming ? '#0b0a14' : '#11141a'; g.fillRect(0, 0, W, H);
+    const gaming = state.settings.room === 'gaming', zen = state.settings.room === 'zen';
+    const bg = gaming ? '#0d0b16' : zen ? '#efe9dd' : '#151412';
+    const ink = zen ? '#1a1814' : '#f2eee6', ink2 = zen ? '#6b6457' : '#8d877b', rule = zen ? '#d8d0c1' : '#2d2a26';
+    const accent = gaming ? '#ff3df2' : '#e2492f', done = zen ? '#2f5d50' : '#6fb39c';
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
     const d = today(), s = dayStats(d);
-    g.fillStyle = '#8b93a3'; g.font = '600 26px system-ui'; g.fillText(fmtDate(d).toUpperCase(), 40, 56);
-    g.fillStyle = '#fff'; g.font = '700 44px system-ui'; g.fillText(`Hi${state.settings.name ? ', ' + state.settings.name : ''} 👋`, 40, 112);
-    // progress ring
-    const cx = 860, cy = 220, r = 120;
-    g.lineWidth = 26; g.strokeStyle = '#262b36'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
-    g.strokeStyle = s.ratio >= state.settings.threshold ? '#0aac23' : '#338ced'; g.lineCap = 'round';
-    g.beginPath(); g.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * s.ratio); g.stroke();
-    g.fillStyle = '#fff'; g.font = '800 64px system-ui'; g.textAlign = 'center'; g.fillText(`${Math.round(s.ratio * 100)}%`, cx, cy + 22);
-    g.font = '500 22px system-ui'; g.fillStyle = '#8b93a3'; g.fillText(`${s.done}/${s.total} tasks`, cx, cy + 58); g.textAlign = 'left';
+    g.fillStyle = ink2; g.font = `500 20px ${MONO}`; g.fillText(fmtDate(d, { weekday: 'long', month: 'long', day: 'numeric' }).toUpperCase(), 48, 58);
+    g.fillStyle = ink; g.font = `400 54px ${SERIF}`;
+    const hr = new Date().getHours(), part = hr < 12 ? 'morning' : hr < 18 ? 'afternoon' : 'evening';
+    g.fillText(`Good ${part}${state.settings.name ? ', ' + state.settings.name : ''}.`, 48, 122);
+    g.fillStyle = rule; g.fillRect(48, 146, 560, 2);
+    // big ratio numeral
+    g.textAlign = 'right'; g.fillStyle = ink; g.font = `300 150px ${SERIF}`;
+    g.fillText(`${Math.round(s.ratio * 100)}`, W - 120, 230);
+    g.font = `400 46px ${SERIF}`; g.fillText('%', W - 70, 230);
+    g.font = `500 18px ${MONO}`; g.fillStyle = ink2; g.fillText(`${s.done} OF ${s.total} DONE`, W - 70, 266);
+    g.textAlign = 'left';
+    // threshold track
+    const tx = 680, tw = W - 70 - tx, ty = 300;
+    g.fillStyle = rule; g.fillRect(tx, ty, tw, 4);
+    g.fillStyle = s.ratio >= state.settings.threshold ? done : accent; g.fillRect(tx, ty, tw * Math.min(1, s.ratio), 4);
+    const fx = tx + tw * state.settings.threshold; g.fillStyle = ink; g.fillRect(fx - 1, ty - 14, 2, 30);
+    g.font = `500 14px ${MONO}`; g.fillStyle = ink2; g.fillText('BUILD', fx - 22, ty + 36);
     // tasks
     const ts = tasksOn(d).slice().sort((a, b) => (a.done - b.done) || (a.start || '99').localeCompare(b.start || '99')).slice(0, 5);
-    g.font = '500 28px system-ui';
     ts.forEach((t, i) => {
-      const y = 175 + i * 46;
-      g.fillStyle = t.done ? '#0aac23' : '#3a4150'; g.fillRect(40, y - 22, 26, 26);
-      g.fillStyle = t.done ? '#6b7280' : '#e5e7eb';
-      g.fillText((t.title.length > 34 ? t.title.slice(0, 33) + '…' : t.title), 84, y);
+      const y = 196 + i * 44;
+      g.strokeStyle = t.done ? done : ink2; g.lineWidth = 2; g.strokeRect(50, y - 20, 22, 22);
+      if (t.done) { g.beginPath(); g.moveTo(54, y - 9); g.lineTo(60, y - 3); g.lineTo(69, y - 16); g.stroke(); }
+      g.fillStyle = t.done ? ink2 : ink; g.font = `400 27px ${SANS}`;
+      const title = t.title.length > 30 ? t.title.slice(0, 29) + '…' : t.title;
+      g.fillText(title, 92, y);
+      if (t.done) { const w = g.measureText(title).width; g.fillStyle = ink2; g.fillRect(92, y - 9, w, 2); }
     });
-    g.fillStyle = '#d28e05'; g.font = '700 26px system-ui';
-    g.fillText(`🪙 ${state.credits}   🔥 ${plannerStreak()} day streak`, 40, H - 26);
+    g.fillStyle = rule; g.fillRect(48, H - 64, W - 96, 2);
+    g.fillStyle = ink2; g.font = `500 18px ${MONO}`;
+    g.fillText(`CREDITS ${state.credits}`, 48, H - 30);
+    g.fillText(`STREAK ${plannerStreak()}D`, 260, H - 30);
+    g.fillStyle = accent; g.fillText('DESKCRAFT', W - 160, H - 30);
     screenTex.needsUpdate = true;
   }
+  document.fonts?.ready.then(() => drawScreen());
 
   /* ---------- room / decor / cars ---------- */
   let room = null;
@@ -77,9 +110,26 @@ export function createScene(container, { onCaption } = {}) {
 
   function loadRoom() {
     if (room) { world.remove(room.group); disposeTree(room.group); }
-    room = buildRoom(state.settings.room, screenMat);
+    const night = isNight(state.settings.light);
+    room = buildRoom(state.settings.room, screenMat, { night });
     world.add(room.group);
+    const gaming = state.settings.room === 'gaming';
+    renderer.toneMappingExposure = gaming ? 1.05 : night ? 0.9 : 1.0;
+    bloom.strength = gaming ? 0.8 : night ? 0.6 : 0.35;
     drawScreen();
+    captureReflections();
+  }
+  // Render the room itself into an environment map so glossy paint, glass
+  // and chrome reflect the actual room rather than a generic studio.
+  function captureReflections() {
+    const prevEnv = scene.environment, cars = [turntable.visible, shelfGroup.visible];
+    turntable.visible = shelfGroup.visible = false;
+    scene.environment = studioEnv; scene.environmentIntensity = 0.25;
+    const target = pmrem.fromScene(scene, 0.02, 0.05, 20, { size: 256, position: new THREE.Vector3(0.2, 1.2, -1.3) });
+    turntable.visible = cars[0]; shelfGroup.visible = cars[1];
+    roomEnv?.dispose(); roomEnv = target;
+    scene.environment = target.texture; scene.environmentIntensity = 0.85;
+    void prevEnv;
   }
   function loadDecor() {
     decorGroup.clear();
@@ -199,9 +249,9 @@ export function createScene(container, { onCaption } = {}) {
     while (o && !o.userData.info && !o.userData.decor && o.name !== 'screen') o = o.parent;
     if (!o) return;
     if (o.name === 'screen') emit('nav', 'today');
-    else if (o.userData.decor) emit('toast', { text: `${o.userData.decor.icon} ${o.userData.decor.name}` });
+    else if (o.userData.decor) emit('toast', { text: o.userData.decor.name });
     else if (o.parent === turntable) emit('nav', 'garage');
-    else emit('toast', { text: `🏁 ${o.userData.info}` });
+    else emit('toast', { text: o.userData.info });
   });
 
   /* ---------- loop ---------- */
@@ -209,7 +259,7 @@ export function createScene(container, { onCaption } = {}) {
   function resize() {
     const w = container.clientWidth, h = container.clientHeight;
     if (!w || !h) return;
-    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(container); resize();
 
@@ -223,10 +273,16 @@ export function createScene(container, { onCaption } = {}) {
     for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; a.t += dt / a.dur; a.step(Math.min(a.t, 1)); if (a.t >= 1) anims.splice(i, 1); }
     turntable.rotation.y += dt * 0.35;
     room?.update(t);
+    tickGhost(t);
     decorGroup.traverse((o) => { o.userData.tick?.(t); if (o.name === 'spin') o.rotation.y += dt * 0.4; });
     if (pano) pano.position.copy(camera.position);
     controls.update();
-    renderer.render(scene, camera);
+    // keep the camera inside the room walls
+    if (!fly && mode !== '360') {
+      const c = camera.position;
+      c.x = Math.max(-2.85, Math.min(2.85, c.x)); c.y = Math.max(0.25, Math.min(2.8, c.y)); c.z = Math.max(-2.2, Math.min(2.35, c.z));
+    }
+    composer.render(dt);
   };
   renderer.setAnimationLoop(loop);
   let active = true;
@@ -236,13 +292,15 @@ export function createScene(container, { onCaption } = {}) {
   loadRoom(); loadDecor(); loadShelf(); loadCar();
   on('change', drawScreen);
   on('room', loadRoom);
+  // swap day/night lighting when the clock crosses 6:00 or 18:00
+  setInterval(() => { if (room && state.settings.light === 'auto' && isNight('auto') !== room.night) loadRoom(); }, 60000);
   on('decor', loadDecor);
   on('car-reset', () => loadCar());
   on('part-built', ({ partId }) => { loadCar(partId); if (mode === 'orbit') setMode('car'); });
   on('car-complete', () => { loadShelf(); loadCar(); setMode('shelf'); });
   on('reload', () => { loadRoom(); loadDecor(); loadShelf(); loadCar(); });
 
-  return { setMode, setAutoRotate, setPanorama, setActive, getMode: () => mode };
+  return { setMode, setAutoRotate, setPanorama, setActive, getMode: () => mode, isNight: () => room?.night };
 }
 
 function disposeTree(obj) {
