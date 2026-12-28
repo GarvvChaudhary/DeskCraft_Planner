@@ -256,9 +256,11 @@ export function createScene(container, { onCaption } = {}) {
 
   /* ---------- loop ---------- */
   const clock = new THREE.Clock();
+  let lastW = 0, lastH = 0;
   function resize() {
     const w = container.clientWidth, h = container.clientHeight;
-    if (!w || !h) return;
+    if (!w || !h || (w === lastW && h === lastH)) return;
+    lastW = w; lastH = h;
     renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(container); resize();

@@ -27,7 +27,6 @@
       <span class="stat" id="hdr-credits" title="Credits"></span>
       <span class="stat" id="hdr-streak" title="Planner streak"></span>
       <span class="stat" id="hdr-car" title="Current build"></span>
-      <span class="stat focus" id="hdr-focus" hidden></span>
     </div>
   </header>
 
@@ -36,6 +35,7 @@
       <section class="page stage" id="page-room" aria-label="Room">
         <div id="canvas"></div>
         <div class="vignette"></div>
+        <div class="page-shade"></div>
         <div class="room-title" id="room-title"></div>
         <div class="view-bar" role="toolbar" aria-label="Camera">
           <button data-mode="orbit" class="on">Desk</button>
@@ -62,12 +62,13 @@
         <button class="edge-nav left" data-page="room"><span>Room</span></button>
         <nav class="index" aria-label="Sections">
           <button data-tab="today" class="on"><span class="num">i</span>Today</button>
-          <button data-tab="habits"><span class="num">ii</span>Habits</button>
-          <button data-tab="stats"><span class="num">iii</span>Numbers</button>
-          <button data-tab="bucket"><span class="num">iv</span>Someday</button>
-          <button data-tab="garage"><span class="num">v</span>Garage</button>
-          <button data-tab="shop"><span class="num">vi</span>Rooms</button>
-          <button data-tab="settings"><span class="num">vii</span>Settings</button>
+          <button data-tab="year"><span class="num">ii</span>Year</button>
+          <button data-tab="habits"><span class="num">iii</span>Habits</button>
+          <button data-tab="stats"><span class="num">iv</span>Numbers</button>
+          <button data-tab="bucket"><span class="num">v</span>Someday</button>
+          <button data-tab="garage"><span class="num">vi</span>Garage</button>
+          <button data-tab="shop"><span class="num">vii</span>Rooms</button>
+          <button data-tab="settings"><span class="num">viii</span>Settings</button>
         </nav>
         <div class="sheet-wrap">
           <div id="panel-body" class="sheet"><div id="sheet-inner"></div></div>

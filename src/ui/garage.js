@@ -20,7 +20,7 @@ export function renderGarage(el, scene) {
   const thr = Math.round(state.settings.threshold * 100);
   el.innerHTML = `
   <header class="mast" data-rv>
-    <div class="mast-top"><span class="kicker">Section v</span><span class="kicker">${state.garage.completed.length} built · ${state.credits} credits</span></div>
+    <div class="mast-top"><span class="kicker">Section vi</span><span class="kicker">${state.garage.completed.length} built · ${state.credits} credits</span></div>
     <h1 class="display" data-split>${esc(m.name)}<em>${esc(m.kind.toLowerCase())}</em></h1>
     <div class="rule double"></div>
   </header>
@@ -28,7 +28,7 @@ export function renderGarage(el, scene) {
   <div class="garage-grid">
     <section class="spec" data-rv>
       <div class="sec-h"><h2>Build sheet</h2><button class="link" data-act="view">See it on the desk ${icon('arrowR')}</button></div>
-      <div class="segs">${PARTS.map((p, i) => `<span class="${cur.parts.includes(p.id) ? 'on' : ''} ${next?.id === p.id ? 'next' : ''}" title="${p.name}"><i>${String(i + 1).padStart(2, '0')}</i></span>`).join('')}</div>
+      <div class="segs">${PARTS.map((p, i) => `<span class="${cur.parts.includes(p.id) ? 'on' : ''} ${next?.id === p.id ? 'next' : ''}" data-tt="part" data-part="${p.id}"><i>${String(i + 1).padStart(2, '0')}</i></span>`).join('')}</div>
       <p class="lede">${claimed ? 'Today’s free part is already fitted. You can still buy more with credits.' : next ? `Today: ${s.done} of ${s.total} done. Reach ${thr}% and the <b>${next.name.toLowerCase()}</b> is fitted for free.` : 'Every part is fitted.'}</p>
       <dl class="specs">${(SPECS[m.id] || []).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
       ${cur.parts.length === 0 ? `<div class="sec-h small"><h3>Pick the next car</h3></div>
@@ -78,7 +78,7 @@ export function renderGarage(el, scene) {
 export function renderShop(el) {
   el.innerHTML = `
   <header class="mast" data-rv>
-    <div class="mast-top"><span class="kicker">Section vi</span><span class="kicker">${state.credits} credits</span></div>
+    <div class="mast-top"><span class="kicker">Section vii</span><span class="kicker">${state.credits} credits</span></div>
     <h1 class="display" data-split>Rooms<em>& the things in them</em></h1>
     <div class="rule double"></div>
   </header>

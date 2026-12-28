@@ -21,6 +21,11 @@ function fresh() {
     bucket: [],
     garage: { current: { modelId: 'gt', parts: [], color: '#d7263d' }, completed: [], dailyClaims: {} },
     decor: { owned: [], placed: [] },
+    // daily trackers (water in glasses, sleep in hours, reading in pages)
+    trackers: { water: {}, sleep: {}, reading: {}, goals: { water: 8, sleep: 8, reading: 20 }, awarded: {} },
+    abstain: [],   // "days without" counters: { id, name, since, best }
+    lines: {},     // one line a day: { 'YYYY-MM-DD': text }
+    years: {},     // { 2027: { vision, goals: [{ id, title, area, progress }] } }
   };
 }
 
@@ -29,7 +34,8 @@ function load() {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (s && s.version === 1) {
       const f = fresh();
-      return { ...f, ...s, settings: { ...f.settings, ...s.settings }, garage: { ...f.garage, ...s.garage }, decor: { ...f.decor, ...s.decor } };
+      return { ...f, ...s, settings: { ...f.settings, ...s.settings }, garage: { ...f.garage, ...s.garage }, decor: { ...f.decor, ...s.decor },
+        trackers: { ...f.trackers, ...s.trackers, goals: { ...f.trackers.goals, ...s.trackers?.goals } } };
     }
   } catch { /* corrupted: start fresh */ }
   const s = fresh();
@@ -361,9 +367,52 @@ export function loadDemo() {
     for (const h of state.habits) if (Math.random() < 0.7) h.log[d] = true;
     if (Math.random() < 0.6) state.focus[d] = (state.focus[d] || 0) + rnd([25, 50, 50, 75, 100]);
     if (Math.random() < 0.7) state.journal[d] = { ...(state.journal[d] || {}), mood: 2 + Math.floor(Math.random() * 3) };
+    const tr = state.trackers;
+    if (tr.water[d] == null) tr.water[d] = 3 + Math.floor(Math.random() * 7);
+    if (tr.sleep[d] == null) tr.sleep[d] = 5.5 + Math.floor(Math.random() * 7) / 2;
+    if (tr.reading[d] == null && Math.random() < 0.7) tr.reading[d] = 5 * Math.floor(Math.random() * 7);
   }
   save();
   emit('toast', { text: 'Loaded 60 days of sample history (marked as demo).', kind: 'good' });
 }
+/* ---------------- daily trackers ---------------- */
+export const TRACKER_PTS = 5;
+export function bumpTracker(kind, date, delta) {
+  const t = state.trackers[kind];
+  const v = Math.max(0, Math.round(((t[date] || 0) + delta) * 2) / 2);
+  if (v) t[date] = v; else delete t[date];
+  // reaching the daily goal pays out once per day
+  const key = `${kind}:${date}`, goal = state.trackers.goals[kind];
+  if (v >= goal && !state.trackers.awarded[key] && date === today()) {
+    state.trackers.awarded[key] = true;
+    addCredits(TRACKER_PTS, `${kind[0].toUpperCase() + kind.slice(1)} goal reached`);
+    emit('toast', { text: `${{ water: 'Hydrated', sleep: 'Well rested', reading: 'Pages done' }[kind]}: daily goal reached. +${TRACKER_PTS} credits.`, kind: 'good' });
+  }
+  save();
+}
+export function setTrackerGoal(kind, v) { state.trackers.goals[kind] = Math.max(0.5, Number(v) || 1); save(); }
+
+export function addAbstain(name) { if (!name.trim()) return; state.abstain.push({ id: uid(), name: name.trim(), since: today(), best: 0 }); save(); }
+export const abstainDays = (a) => Math.max(0, Math.round((parseYmd(today()) - parseYmd(a.since)) / 864e5));
+export function slipAbstain(id) {
+  const a = state.abstain.find((x) => x.id === id); if (!a) return;
+  a.best = Math.max(a.best, abstainDays(a)); a.since = today(); save();
+}
+export function deleteAbstain(id) { state.abstain = state.abstain.filter((x) => x.id !== id); save(); }
+
+export function setLine(date, text) { if (text.trim()) state.lines[date] = text.slice(0, 200); else delete state.lines[date]; save({ silent: true }); }
+
+/* ---------------- the year ahead ---------------- */
+export const yearData = (y) => (state.years[y] ||= { vision: '', goals: [] });
+export function setVision(y, text) { yearData(y).vision = text; save({ silent: true }); }
+export function addYearGoal(y, title, area) { if (!title.trim()) return; yearData(y).goals.push({ id: uid(), title: title.trim(), area, progress: 0 }); save(); }
+export function setGoalProgress(y, id, p) {
+  const g = yearData(y).goals.find((x) => x.id === id); if (!g) return;
+  const was = g.progress; g.progress = Math.max(0, Math.min(100, Math.round(p)));
+  if (was < 100 && g.progress === 100) { addCredits(BUCKET_PTS, `Year goal: ${g.title}`); emit('celebrate', { text: `Goal reached: ${g.title}` }); }
+  save();
+}
+export function deleteYearGoal(y, id) { const d = yearData(y); d.goals = d.goals.filter((x) => x.id !== id); save(); }
+
 export function clearDemo() { state.tasks = state.tasks.filter((t) => !t.demo); save(); }
 export { ymd };

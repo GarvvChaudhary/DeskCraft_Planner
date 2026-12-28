@@ -15,7 +15,7 @@ export function renderBucket(el) {
   const list = all.filter((b) => (filter === 'all' || (filter === 'done' ? b.done : !b.done)) && (cat === 'all' || b.category === cat));
   el.innerHTML = `
   <header class="mast" data-rv>
-    <div class="mast-top"><span class="kicker">Section iv</span><span class="kicker">${doneN} done · ${all.length - doneN} to go</span></div>
+    <div class="mast-top"><span class="kicker">Section v</span><span class="kicker">${doneN} done · ${all.length - doneN} to go</span></div>
     <h1 class="display" data-split>Someday<em>the bucket list</em></h1>
     <div class="rule double"></div>
     <p class="lede narrow">The things worth a life. Break each one into steps and pull a step into today whenever you can. Crossing one off is worth <b>+${BUCKET_PTS}</b>.</p>

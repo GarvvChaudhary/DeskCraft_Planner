@@ -7,7 +7,7 @@ export function renderSettings(el, scene) {
   const s = state.settings;
   el.innerHTML = `
   <header class="mast" data-rv>
-    <div class="mast-top"><span class="kicker">Section vii</span><span class="kicker">Saved in this browser</span></div>
+    <div class="mast-top"><span class="kicker">Section viii</span><span class="kicker">Saved in this browser</span></div>
     <h1 class="display" data-split>Settings<em>& housekeeping</em></h1>
     <div class="rule double"></div>
   </header>

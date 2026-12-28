@@ -4,6 +4,7 @@ import { today, addDays, fmtDate, esc, minutesToHM, parseYmd, pad } from '../uti
 import { toast, tick } from './fx.js';
 import { icon, carSilhouette } from './icons.js';
 import { floatCredit, driveRoad } from './motion.js';
+import { dailyLogHtml, daysWithoutHtml, oneLineHtml, bindTrackers, trackerClick } from './trackers.js';
 import { focus, toggle as focusToggle, reset as focusReset, setLength, paintFocus } from './focus.js';
 
 let viewDate = today();
@@ -97,7 +98,7 @@ function matrix(ts) {
 
 function road(s, thr, claimed, next) {
   const p = Math.min(1, s.ratio);
-  return `<div class="road" data-p="${p}" style="--thr:${thr}">
+  return `<div class="road" data-tt="day" data-date="${viewDate}" data-p="${p}" style="--thr:${thr}">
     <div class="road-track"><div class="road-fill"></div><div class="road-dash"></div></div>
     <div class="road-flag" title="Unlock at ${Math.round(thr * 100)}%">${icon('flag')}<span>${claimed ? 'Unlocked' : next ? next.name : 'Done'}</span></div>
     <div class="road-carwrap">${carSilhouette}</div>
@@ -199,6 +200,11 @@ export function renderToday(el) {
           : view === 'hours' ? hours(ts) : matrix(ts)}
         </div>
       </section>
+
+      <div class="two-up">
+        ${daysWithoutHtml()}
+        ${oneLineHtml(viewDate)}
+      </div>
     </div>
 
     <aside class="col-side">
@@ -211,6 +217,8 @@ export function renderToday(el) {
           <div class="row"><button class="btn wide" id="focus-toggle" data-act="focus">Start</button><button class="ib" data-act="focusReset" title="Reset">${icon('reset')}</button></div>
         </div>
       </section>
+
+      ${dailyLogHtml(viewDate)}
 
       <section class="reflect" data-rv>
         <div class="sec-h"><h2>End of day</h2><span class="kicker">${plannerStreak()} day streak</span></div>
@@ -241,7 +249,10 @@ export function renderToday(el) {
   el.querySelector('#focus-task').addEventListener('change', (e) => { focus.taskId = e.target.value; });
   el.querySelectorAll('textarea[data-j]').forEach((ta) => ta.addEventListener('input', () => setJournal(viewDate, { [ta.dataset.j]: ta.value })));
 
+  bindTrackers(el, viewDate);
+
   el.onclick = (e) => {
+    if (trackerClick(e, viewDate)) return;
     const b = e.target.closest('[data-act],[data-view],[data-mood],[data-len]');
     if (!b) return;
     if (b.dataset.view) { view = b.dataset.view; return renderToday(el); }

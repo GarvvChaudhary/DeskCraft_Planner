@@ -46,7 +46,7 @@ function split(el) {
  * headlines letter by letter, blocks staggered as they scroll into view,
  * numbers counting up. On a plain data re-render nothing moves.
  */
-export function reveal(root, { animate }) {
+export function reveal(root, { animate, delay = 0 }) {
   ScrollTrigger.getAll().forEach((t) => t.kill());
   const blocks = [...root.querySelectorAll('[data-rv]')];
   const counts = [...root.querySelectorAll('[data-count]')];
@@ -54,12 +54,13 @@ export function reveal(root, { animate }) {
 
   root.querySelectorAll('[data-split]').forEach((h) => {
     const chars = split(h);
-    gsap.fromTo(chars, { yPercent: 110, rotate: 6 }, { yPercent: 0, rotate: 0, duration: 0.9, ease: 'expo.out', stagger: 0.018, delay: 0.05 });
+    gsap.fromTo(chars, { yPercent: 110, rotate: 6 }, { yPercent: 0, rotate: 0, duration: 0.9, ease: 'expo.out', stagger: 0.018, delay: 0.05 + delay });
   });
   gsap.set(blocks, { opacity: 0, y: 28 });
+  let first = delay;
   ScrollTrigger.batch(blocks, {
     scroller, start: 'top 94%', once: true,
-    onEnter: (els) => gsap.to(els, { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out', stagger: 0.07, overwrite: true }),
+    onEnter: (els) => { gsap.to(els, { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out', stagger: 0.07, overwrite: true, delay: first }); first = 0; },
   });
   counts.forEach((c) => {
     const end = Number(c.dataset.count), o = { v: 0 }, dec = Number(c.dataset.dec || 0);
@@ -114,12 +115,25 @@ export function intro() {
 }
 
 /** Slide between the room and the planner with depth: the room recedes. */
-export function pageTransition(pagesEl, toPlanner, instant) {
+/**
+ * Slide between the room and the planner. Only transforms and opacity are
+ * animated (both run on the GPU compositor), so the slide stays at full frame
+ * rate even with the 3D canvas on screen.
+ */
+export function pageTransition(pagesEl, toPlanner, instant, onDone) {
   const room = document.getElementById('page-room'), planner = document.getElementById('page-planner');
-  const d = instant || reduce ? 0 : 1.05;
-  gsap.to(pagesEl, { xPercent: toPlanner ? -50 : 0, duration: d, ease: 'expo.inOut' });
-  gsap.to(room.querySelector('#canvas'), { scale: toPlanner ? 0.92 : 1, filter: toPlanner ? 'brightness(.45)' : 'brightness(1)', duration: d, ease: 'expo.inOut' });
-  gsap.fromTo(planner.querySelector('.sheet-wrap'), { x: toPlanner ? 120 : 0 }, { x: 0, duration: d * 1.1, ease: 'expo.out' });
+  const shade = room.querySelector('.page-shade'), sheet = planner.querySelector('.sheet-wrap'), idx = planner.querySelector('.index');
+  const d = instant || reduce ? 0 : 0.85;
+  const ease = 'power4.inOut';
+  gsap.killTweensOf([pagesEl, room, shade, sheet, idx]);
+  gsap.to(pagesEl, { xPercent: toPlanner ? -50 : 0, duration: d, ease, force3D: true, onComplete: onDone });
+  // the room drifts back a little slower than the slide: a touch of parallax
+  gsap.to(room, { xPercent: toPlanner ? 18 : 0, scale: toPlanner ? 0.94 : 1, duration: d, ease, force3D: true });
+  gsap.to(shade, { opacity: toPlanner ? 1 : 0, duration: d, ease });
+  if (toPlanner && d) {
+    gsap.fromTo(sheet, { x: 80, opacity: 0.4 }, { x: 0, opacity: 1, duration: d * 1.15, ease: 'power3.out', force3D: true, delay: d * 0.25 });
+    gsap.fromTo(idx, { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: d, ease: 'power3.out', delay: d * 0.4 });
+  } else gsap.set([sheet, idx], { x: 0, opacity: 1 });
 }
 
 export { gsap };

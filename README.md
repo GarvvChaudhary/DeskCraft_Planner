@@ -24,6 +24,10 @@ Credits: tasks earn by priority (Schedule 20, Do now 15, Delegate 8, Later 5, Bi
 ## Features
 
 - **Today:** a dated masthead, the big three, a road that your car drives along as you finish tasks, quick add with plain-text shortcuts (below), list / hours / priority-matrix views, repeating tasks, carry-over of yesterday's leftovers, a focus dial and an end-of-day reflection.
+- **Year:** asks what you want next year to look like, then holds a few goals with progress bars; "Step today" turns any goal into a task.
+- **Daily log (on Today):** water glasses, sleep with a 7-night chart, reading pages, "days without" counters and a one-line-a-day journal that shows what you wrote a week, a month and a year ago.
+- **Focus timer:** a mini timer at the top right on every page, a live countdown in the browser tab, and a pop-out window that floats over other tabs (Chrome and Edge).
+- **Hover cards:** hover any heatmap day, habit dot, car part or the Today road to see that day's numbers.
 - **Habits:** 14-day chains, streaks, best streak, streak freezes (earn one every 7 days).
 - **Numbers:** headline figures, notes on what the numbers say, tasks per day, done rate against the unlock line, a 17-week heatmap, category, priority, hour, weekday, focus, mood and habit figures, and a table view.
 - **Someday (bucket list):** ticket cards with steps, target dates, "To today" for any step, and a stamp when it's done.

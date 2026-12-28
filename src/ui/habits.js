@@ -13,7 +13,7 @@ export function renderHabits(el) {
   const doneToday = state.habits.filter((h) => h.log[t] === true).length;
   el.innerHTML = `
   <header class="mast" data-rv>
-    <div class="mast-top"><span class="kicker">Section ii</span><span class="kicker">${doneToday} of ${total} today</span></div>
+    <div class="mast-top"><span class="kicker">Section iii</span><span class="kicker">${doneToday} of ${total} today</span></div>
     <h1 class="display" data-split>Habits<em>the long game</em></h1>
     <div class="rule double"></div>
     <p class="lede narrow">Small things, done often. Each check is worth <b>+${HABIT_PTS}</b>. Every seven days in a row earns a streak freeze, which covers a single missed day.</p>
@@ -32,7 +32,7 @@ export function renderHabits(el) {
         <div class="h-name"><b>${esc(h.name)}</b><small>Best ${habitBest(h)} · ${h.freezes} freeze${h.freezes === 1 ? '' : 's'}</small></div>
         <div class="chain">${days.map((d, i) => {
           const v = h.log[d], prev = i > 0 && h.log[days[i - 1]];
-          return `<button class="dot ${v === true ? 'on' : v === 'freeze' ? 'frz' : ''} ${v && prev ? 'link' : ''} ${d === t ? 'today' : ''}" data-date="${d}" aria-label="${esc(h.name)}, ${d}${v ? ', done' : ''}">${v === 'freeze' ? icon('snow') : ''}</button>`;
+          return `<button class="dot ${v === true ? 'on' : v === 'freeze' ? 'frz' : ''} ${v && prev ? 'link' : ''} ${d === t ? 'today' : ''}" data-date="${d}" data-tt="habit" data-habit="${h.id}" aria-label="${esc(h.name)}, ${d}${v ? ', done' : ''}">${v === 'freeze' ? icon('snow') : ''}</button>`;
         }).join('')}</div>
         <div class="h-streak"><span class="num-serif">${streak}</span></div>
         <div class="h-acts">${canFreeze ? `<button class="link" data-act="freeze">Use a freeze on yesterday</button>` : ''}<button class="ib" data-act="del" title="Delete habit">${icon('trash')}</button></div>

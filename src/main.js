@@ -12,12 +12,15 @@ import { today } from './utils.js';
 import { createScene } from './scene/scene.js';
 import { renderToday } from './ui/today.js';
 import { renderHabits } from './ui/habits.js';
+import { renderYear } from './ui/year.js';
 import { renderStats, destroyStats } from './ui/stats.js';
 import { renderBucket } from './ui/bucket.js';
 import { renderGarage, renderShop } from './ui/garage.js';
 import { renderSettings } from './ui/settings.js';
 import { toast, confetti } from './ui/fx.js';
 import { icon } from './ui/icons.js';
+import './ui/tip.js';
+import './ui/focus.js';
 import { initScroll, reveal, scrollTop, intro, pageTransition, gsap } from './ui/motion.js';
 import { savePano, loadPanoUrl } from './pano.js';
 
@@ -40,6 +43,12 @@ function setPage(p, { instant = false } = {}) {
   page = p;
   localStorage.setItem(PAGE_KEY, p);
   $('#pages').parentElement.scrollLeft = 0;
+  // Re-render the planner before the slide starts, so no heavy DOM work lands mid-animation.
+  if (p === 'planner' && changed && !instant) render({ animate: true, delay: 0.45 });
+  // Freeze the 3D room on its last frame as soon as we leave; start it before sliding back.
+  clearTimeout(pauseTimer);
+  if (p === 'room') scene.setActive(true);
+  else pauseTimer = setTimeout(() => scene.setActive(false), instant ? 0 : 60);
   pageTransition($('#pages'), p === 'planner', instant);
   document.body.classList.toggle('on-planner', p === 'planner');
   document.body.classList.toggle('on-room', p === 'room');
@@ -47,11 +56,6 @@ function setPage(p, { instant = false } = {}) {
   moveLine();
   $('#page-room').inert = p !== 'room';
   $('#page-planner').inert = p !== 'planner';
-  // Stop drawing the 3D room while it's off-screen (after the slide finishes).
-  clearTimeout(pauseTimer);
-  if (p === 'room') scene.setActive(true);
-  else pauseTimer = setTimeout(() => scene.setActive(false), instant ? 0 : 1100);
-  if (p === 'planner' && changed && !instant) render({ animate: true });
 }
 function moveLine() {
   const line = $('.page-switch .ps-line'), btn = $(`.page-switch [data-page="${page}"]`);
@@ -69,19 +73,19 @@ const sceneUI = { ...scene, setMode: (m) => { setPage('room'); scene.setMode(m);
 
 /* ---------- planner sections ---------- */
 const panels = {
-  today: renderToday, habits: renderHabits, stats: renderStats, bucket: renderBucket,
+  today: renderToday, year: renderYear, habits: renderHabits, stats: renderStats, bucket: renderBucket,
   garage: (el) => renderGarage(el, sceneUI), shop: renderShop, settings: (el) => renderSettings(el, sceneUI),
 };
 let tab = 'today';
 const sheet = $('#panel-body'), inner = $('#sheet-inner');
 initScroll(sheet, inner);
-function render({ animate = false } = {}) {
+function render({ animate = false, delay = 0 } = {}) {
   if (tab !== 'stats') destroyStats();
   const y = sheet.scrollTop;
   inner.dataset.tab = tab;
   panels[tab](inner);
   if (!animate) sheet.scrollTop = y;
-  reveal(inner, { animate });
+  reveal(inner, { animate, delay });
 }
 const markTab = () => document.querySelectorAll('.index [data-tab]').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
 function go(t) {
@@ -124,7 +128,7 @@ function header() {
   $('#build-card').innerHTML = `
     <span class="kicker">On the build pad</span>
     <b class="bc-name">${modelById(cur.modelId).name}</b>
-    <span class="bc-segs">${PARTS.map((p) => `<i class="${cur.parts.includes(p.id) ? 'on' : ''} ${next?.id === p.id ? 'next' : ''}"></i>`).join('')}</span>
+    <span class="bc-segs">${PARTS.map((p) => `<i class="${cur.parts.includes(p.id) ? 'on' : ''} ${next?.id === p.id ? 'next' : ''}" data-tt="part" data-part="${p.id}"></i>`).join('')}</span>
     <span class="bc-goal">${claimed ? `Today’s part is fitted: ${partById(claimed)?.name}` : next ? `Next part: ${next.name}` : 'Complete'}</span>
     ${claimed ? '' : `<span class="bc-meter"><i style="width:${toGoal * 100}%"></i></span><span class="bc-sub">${Math.round(toGoal * 100)}% of the way to today’s unlock</span>`}`;
 }
@@ -188,3 +192,10 @@ setPage(startPage, { instant: true });
 document.fonts?.ready.then(moveLine);
 intro().then(() => { if (startPage === 'planner') render({ animate: true }); });
 addEventListener('resize', moveLine);
+
+// The mini timer opens the focus dial on Today.
+document.addEventListener('deskcraft:open-focus', () => {
+  if (page !== 'planner') setPage('planner');
+  const scrollToDial = () => setTimeout(() => document.querySelector('.dial')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 500);
+  if (tab !== 'today') { go('today'); scrollToDial(); } else scrollToDial();
+});

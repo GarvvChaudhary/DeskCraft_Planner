@@ -79,8 +79,7 @@ function heatmap() {
       if (day > end) { cells += '<span class="hm-cell empty"></span>'; continue; }
       const s = dayStats(day);
       const lvl = !s.total ? 0 : s.ratio === 0 ? 1 : s.ratio < 0.5 ? 2 : s.ratio < 1 ? 3 : 4;
-      const tip = `${fmtDate(day, { weekday: 'short', month: 'short', day: 'numeric' })}: ${s.total ? `${s.done}/${s.total} done (${Math.round(s.ratio * 100)}%)` : 'no tasks planned'}`;
-      cells += `<span class="hm-cell" style="background:${SEQ[lvl]}" data-tip="${tip}"></span>`;
+      cells += `<span class="hm-cell" style="background:${SEQ[lvl]}" data-tt="day" data-date="${day}" aria-label="${fmtDate(day)}: ${s.done} of ${s.total} done"></span>`;
     }
     cells += '</div>';
   }
@@ -98,7 +97,7 @@ export function renderStats(el) {
   const fig = (n, title, body, cls = '') => `<figure class="fig ${cls}" data-rv><figcaption><span class="kicker">Fig. ${n}</span><h3>${title}</h3></figcaption>${body}</figure>`;
   el.innerHTML = `
   <header class="mast" data-rv>
-    <div class="mast-top"><span class="kicker">Section iii</span>
+    <div class="mast-top"><span class="kicker">Section iv</span>
       <div class="views">${[7, 30, 90].map((n) => `<button class="${rangeDays === n ? 'on' : ''}" data-range="${n}">${n} days</button>`).join('')}</div></div>
     <h1 class="display" data-split>The numbers<em>last ${rangeDays} days</em></h1>
     <div class="rule double"></div>
@@ -134,7 +133,7 @@ export function renderStats(el) {
     ${fig(9, 'Mood', '<div class="chart h200"><canvas id="ch-mood"></canvas></div>')}
   </div>
   ${fig(10, `Habits, share of days`, c.habits.length ? `<div class="chart" style="height:${40 + c.habits.length * 34}px"><canvas id="ch-habit"></canvas></div>` : '<p class="quiet">No habits yet.</p>', 'wide')}
-  <div class="tip" id="hm-tip" hidden></div>`;
+`;
 
   const mk = (id, cfg) => { const cv = el.querySelector('#' + id); if (cv) charts.push(new Chart(cv, cfg)); };
   const labels = days.map(short);
@@ -172,13 +171,6 @@ export function renderStats(el) {
 
   if (c.habits.length) mk('ch-habit', { type: 'bar', data: { labels: c.habits.map((x) => x.h.name), datasets: [{ label: 'Days done', data: c.habits.map((x) => Math.round(x.pct * 100)), backgroundColor: S.done, ...bar() }] },
     options: { ...base, indexAxis: 'y', plugins: { legend: { display: false }, tooltip: { callbacks: { label: (i) => ` ${i.raw}% of days` } } }, scales: { x: { ...gridY, min: 0, max: 100, ticks: { callback: (v) => v + '%' } }, y: gridX } } });
-
-  // heatmap tooltip
-  const tip = el.querySelector('#hm-tip');
-  el.querySelectorAll('.hm-cell[data-tip]').forEach((cell) => {
-    cell.addEventListener('mouseenter', () => { tip.textContent = cell.dataset.tip; tip.hidden = false; const r = cell.getBoundingClientRect(); tip.style.left = r.left + r.width / 2 + 'px'; tip.style.top = r.top - 8 + 'px'; });
-    cell.addEventListener('mouseleave', () => { tip.hidden = true; });
-  });
 
   el.onclick = (e) => {
     const b = e.target.closest('[data-range],[data-act]');
