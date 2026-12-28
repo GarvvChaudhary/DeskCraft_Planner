@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { wood, plaster, fabric, rug as rugMat, concrete, brushed, edgeShade, ceramic, matte, emissive } from './materials.js';
 import { contactShadow } from './cars.js';
+import { officeChair as propChair, fiddleLeafFig as propFig, echeveria } from './props.js';
 
 // All rooms share one layout (desk against the back wall, shelves above it)
 // so cars and decor anchor to the same spots whichever room is active.
@@ -74,7 +75,7 @@ function wallPlane(w, h, mat, { ao } = {}) {
   if (ao) { m.aoMap = edgeShade(ao); m.aoMapIntensity = 1; }
   return new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
 }
-function shell(g, { wall, floor, ceil, skirting, windowLeft = null }) {
+function shell(g, { wall, floor, ceil, skirting, windowLeft = null, backGap = null }) {
   const { W, D, H } = ROOM;
   const fl = wallPlane(W, D, floor, { ao: { top: 0.35, bottom: 0.3, left: 0.35, right: 0.35, size: 0.06 } });
   fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; g.add(fl);
@@ -94,7 +95,12 @@ function shell(g, { wall, floor, ceil, skirting, windowLeft = null }) {
   } else mk(D, Math.PI / 2, -W / 2, 0);
   // skirting boards
   const sk = skirting;
-  put(g, rb(W, 0.09, 0.016, 0.004), sk, 0, 0.045, -D / 2 + 0.008, { cast: false });
+  if (backGap) {
+    // the back skirting stops either side of a full-height wall panel
+    const [g0, g1] = backGap, l0 = g0 + W / 2, l1 = W / 2 - g1;
+    put(g, rb(l0, 0.09, 0.016, 0.004), sk, -W / 2 + l0 / 2, 0.045, -D / 2 + 0.008, { cast: false });
+    put(g, rb(l1, 0.09, 0.016, 0.004), sk, g1 + l1 / 2, 0.045, -D / 2 + 0.008, { cast: false });
+  } else put(g, rb(W, 0.09, 0.016, 0.004), sk, 0, 0.045, -D / 2 + 0.008, { cast: false });
   put(g, rb(0.016, 0.09, D, 0.004), sk, W / 2 - 0.008, 0.045, 0, { cast: false });
   put(g, rb(0.016, 0.09, D, 0.004), sk, -W / 2 + 0.008, 0.045, 0, { cast: false });
 }
@@ -170,7 +176,7 @@ function deskMat(g, mat) { put(g, rb(0.86, 0.004, 0.36, 0.002), mat, 0.07, DESK.
 function buildPad(g, ringColor) {
   const { x, z } = ANCHORS.buildPad, T = DESK.top;
   put(g, lathe([[0, 0], [0.2, 0], [0.215, 0.006], [0.215, 0.016], [0.205, 0.022], [0, 0.022]], 72), brushed('#c4c7cc', 0.25), x, T, z);
-  const ring = put(g, new THREE.TorusGeometry(0.208, 0.0028, 8, 96), emissive(ringColor, 2.2), x, T + 0.0215, z, { cast: false, rx: Math.PI / 2 });
+  const ring = put(g, new THREE.TorusGeometry(0.208, 0.0028, 8, 96), emissive(ringColor, 1.5), x, T + 0.0215, z, { cast: false, rx: Math.PI / 2 });
   ring.name = 'padRing';
   shadowBlob(g, x, T, z, 0.55, 0.55, 0.55);
 }
@@ -178,7 +184,7 @@ function buildPad(g, ringColor) {
 function shelves(g, mat, glow) {
   for (const y of ANCHORS.shelfY) {
     put(g, rb(1.82, 0.034, 0.26, 0.008), mat, 0, y - 0.001, BACK + 0.14);
-    if (glow) put(g, rb(1.74, 0.005, 0.01, 0.002), emissive(glow, 1.6), 0, y - 0.02, BACK + 0.24, { cast: false });
+    if (glow) put(g, rb(1.74, 0.005, 0.01, 0.002), emissive(glow, 1.1), 0, y - 0.02, BACK + 0.24, { cast: false });
   }
 }
 
@@ -190,7 +196,7 @@ function architectLamp(g, x, z, metal, shadeMat, on, out) {
   for (const j of [j2, j3]) put(g, new THREE.SphereGeometry(0.012, 12, 8), metal, ...j);
   const shade = new THREE.Group(); shade.position.set(...j3); shade.rotation.z = -2.2; g.add(shade);
   put(shade, lathe([[0.012, 0], [0.03, 0.02], [0.06, 0.09], [0.064, 0.095]], 40), shadeMat).material.side = THREE.DoubleSide;
-  const bulb = put(shade, new THREE.SphereGeometry(0.02, 16, 12), on ? emissive(0xffe2b0, 4) : matte(0xdddddd, 0.3), 0, 0.06, 0, { cast: false });
+  const bulb = put(shade, new THREE.SphereGeometry(0.02, 16, 12), on ? emissive(0xffe2b0, 3.2) : matte(0xdddddd, 0.3), 0, 0.06, 0, { cast: false });
   bulb.name = 'bulb';
   if (on) {
     const spot = new THREE.SpotLight(0xffd29a, 5, 3, 0.85, 0.7, 1.6);
@@ -234,59 +240,13 @@ function books(g, { x0, x1, y, z, depth = 0.22, seed = 3, palette, maxH = 0.3, l
 }
 
 function fiddleLeafFig(g, x, z, scale = 1, pot) {
-  const grp = new THREE.Group(); grp.position.set(x, 0, z); grp.scale.setScalar(scale);
-  put(grp, lathe([[0, 0], [0.15, 0], [0.17, 0.02], [0.19, 0.36], [0.2, 0.38], [0.185, 0.385], [0.17, 0.36], [0, 0.36]]), pot);
-  put(grp, new THREE.CircleGeometry(0.175, 32), matte(0x3a2a1e, 1), 0, 0.355, 0, { rx: -Math.PI / 2, cast: false });
-  const trunk = matte(0x6b5440, 0.9);
-  tube([[0, 0.35, 0], [0.02, 0.8, 0.01], [-0.02, 1.2, 0.03], [0.01, 1.55, 0]], 0.018, trunk, grp, 24);
-  tube([[-0.02, 1.0, 0.03], [-0.15, 1.2, 0.05], [-0.22, 1.4, 0.08]], 0.011, trunk, grp, 16);
-  tube([[0.01, 1.15, 0.02], [0.16, 1.3, -0.04], [0.22, 1.5, -0.06]], 0.011, trunk, grp, 16);
-  const leafM = new THREE.MeshPhysicalMaterial({ color: 0x2f5e2c, roughness: 0.45, clearcoat: 0.4, side: THREE.DoubleSide, sheen: 0.3 });
-  const lg = leafGeo(0.24, 0.1, 0.35);
-  const r = rngFn(17);
-  const tips = [[0, 1.55, 0], [-0.22, 1.4, 0.08], [0.22, 1.5, -0.06]];
-  for (const [tx, ty, tz] of tips) for (let i = 0; i < 12; i++) {
-    const a = r() * Math.PI * 2, yy = ty - r() * 0.45;
-    const l = put(grp, lg, leafM, tx + Math.cos(a) * 0.04, yy, tz + Math.sin(a) * 0.04);
-    l.rotation.set(-0.6 - r() * 0.6, a, 0); l.scale.setScalar(0.8 + r() * 0.5);
-  }
-  shadowBlob(grp, 0, 0, 0, 0.7, 0.7, 0.55);
-  g.add(grp);
+  const f = propFig({ pot }); f.position.set(x, 0, z); f.scale.setScalar(scale); g.add(f);
 }
-
 function succulent(g, x, z, pot) {
-  const T = DESK.top, grp = new THREE.Group(); grp.position.set(x, T, z);
-  put(grp, lathe([[0, 0], [0.045, 0], [0.05, 0.07], [0.042, 0.072], [0, 0.07]], 6), pot);
-  const m = new THREE.MeshPhysicalMaterial({ color: 0x7fa58a, roughness: 0.5, clearcoat: 0.3 });
-  for (let ring = 0; ring < 3; ring++) for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2 + ring * 0.4;
-    const leaf = put(grp, new THREE.SphereGeometry(0.018 - ring * 0.004, 12, 8), m, Math.cos(a) * (0.026 - ring * 0.008), 0.08 + ring * 0.008, Math.sin(a) * (0.026 - ring * 0.008));
-    leaf.scale.set(1, 0.5, 2); leaf.rotation.y = -a; leaf.rotation.x = 0.3 + ring * 0.3;
-  }
-  shadowBlob(grp, 0, 0, 0, 0.14, 0.14, 0.5);
-  g.add(grp);
+  const e = echeveria({ pot }); e.position.set(x, DESK.top, z); g.add(e);
 }
-
-function officeChair(g, { seat, frame, accent }) {
-  const grp = new THREE.Group();
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2;
-    const leg = put(grp, rb(0.3, 0.025, 0.045, 0.01), frame, Math.cos(a) * 0.15, 0.075, -Math.sin(a) * 0.15); leg.rotation.y = a;
-    const caster = put(grp, new THREE.CylinderGeometry(0.025, 0.025, 0.03, 16), matte(0x111111, 0.5), Math.cos(a) * 0.3, 0.025, -Math.sin(a) * 0.3, { rx: Math.PI / 2 }); caster.rotation.z = a;
-  }
-  put(grp, new THREE.CylinderGeometry(0.022, 0.03, 0.3, 16), brushed('#9a9da2', 0.2), 0, 0.24, 0);
-  put(grp, rb(0.52, 0.085, 0.5, 0.04, 4), seat, 0, 0.45, 0);
-  const back = put(grp, bend(rb(0.46, 0.6, 0.045, 0.02, 4), 0.35), seat, 0, 0.86, 0.25, { rx: -0.12 });
-  void back;
-  put(grp, rb(0.06, 0.3, 0.04, 0.015), frame, 0, 0.6, 0.27, { rx: -0.2 });
-  put(grp, bend(rb(0.28, 0.1, 0.04, 0.02), 0.5), accent || seat, 0, 1.22, 0.3, { rx: -0.15 });
-  for (const s of [1, -1]) {
-    put(grp, rb(0.035, 0.2, 0.04, 0.012), frame, s * 0.25, 0.58, 0.02);
-    put(grp, rb(0.07, 0.025, 0.24, 0.012), matte(0x1b1c1f, 0.8), s * 0.25, 0.69, 0.0);
-  }
-  shadowBlob(grp, 0, 0, 0, 0.9, 0.9, 0.55);
-  grp.position.set(-0.4, 0, -1.28); grp.rotation.y = -0.45;
-  g.add(grp);
+function officeChair(g, { color = '#2f3236' } = {}) {
+  const c = propChair({ color }); c.position.set(-0.4, 0, -1.28); c.rotation.y = -0.45; g.add(c);
 }
 
 function window_(g, { z0, z1, y0, y1, night, frame }) {
@@ -356,17 +316,21 @@ function workRoom(g, screenMat, update, night, out) {
   const oakFloor = wood({ light: '#a88462', dark: '#735538', planks: 8, repeat: [2.2, 2.2], seed: 8, coat: 0.15 });
   const steel = matte(0x1c1d20, 0.45, 0.6);
   const win = { z0: -1.75, z1: -0.05, y0: 0.85, y1: 2.4 };
-  shell(g, { wall: plaster('#ece7de'), floor: oakFloor, ceil: 0xf4f1ec, skirting: matte(0xf2efe9, 0.6), windowLeft: win });
+  shell(g, { wall: plaster('#ece7de'), floor: oakFloor, ceil: 0xf4f1ec, skirting: matte(0xf2efe9, 0.6), windowLeft: win, backGap: [-1.15, 1.15] });
   const curtains = window_(g, { ...win, night, frame: matte(0xf3f1ec, 0.55) });
 
   // oak slat panel behind the desk
-  const felt = matte(0x2b2a28, 1);
-  put(g, new THREE.PlaneGeometry(2.25, ROOM.H), felt, 0, ROOM.H / 2, BACK + 0.004, { cast: false });
-  const slatG = rb(0.03, ROOM.H - 0.1, 0.022, 0.004, 2);
+  // acoustic panel: slats on black felt, floor to ceiling, with a recessed
+  // shadow-gap plinth at the bottom so it meets the floor like a built-in
+  const felt = matte(0x1f1e1c, 1);
+  put(g, rb(2.3, ROOM.H, 0.012, 0.002), felt, 0, ROOM.H / 2, BACK + 0.006, { cast: false });
+  put(g, rb(2.28, 0.045, 0.02, 0.002), matte(0x0e0d0c, 0.9), 0, 0.0225, BACK + 0.02, { cast: false });
+  const slatG = rb(0.03, ROOM.H - 0.06, 0.022, 0.004, 2);
   const slats = new THREE.InstancedMesh(slatG, oak, 41); slats.castShadow = slats.receiveShadow = true;
   const m = new THREE.Matrix4();
-  for (let i = 0; i < 41; i++) { m.makeTranslation(-1.1 + i * 0.055, ROOM.H / 2 - 0.02, BACK + 0.016); slats.setMatrixAt(i, m); }
+  for (let i = 0; i < 41; i++) { m.makeTranslation(-1.1 + i * 0.055, 0.05 + (ROOM.H - 0.06) / 2, BACK + 0.025); slats.setMatrixAt(i, m); }
   g.add(slats);
+  for (const s of [1, -1]) put(g, rb(0.018, ROOM.H, 0.05, 0.003), oak, s * 1.14, ROOM.H / 2, BACK + 0.025);
 
   const rugM = rugMat('#8b8478', { pattern: 'border', accent: '#5b544b', seed: 2 });
   put(g, rb(2.5, 0.012, 1.7, 0.004), rugM, 0.1, 0.006, -1.15, { cast: false });
@@ -381,7 +345,7 @@ function workRoom(g, screenMat, update, night, out) {
   mug(g, 0.3, -2.17, 0xe8e2d6);
   notebook(g, -0.45, -1.8, 0.25, fabric('#2f4f46', { repeat: [3, 3] }));
   succulent(g, -0.27, -2.27, concrete('#a7a39c', { repeat: [1, 1] }));
-  officeChair(g, { seat: fabric('#35383d'), frame: matte(0x17181a, 0.4, 0.5), accent: fabric('#35383d') });
+  officeChair(g, { color: '#34373c' });
 
   // bookcase on the right wall
   const bx = ROOM.W / 2 - 0.19, bz = -0.55;
@@ -408,7 +372,7 @@ function workRoom(g, screenMat, update, night, out) {
 
   // linear pendant over the desk
   put(g, rb(1.2, 0.035, 0.05, 0.012), matte(0x1d1e20, 0.4, 0.6), 0, 2.25, -1.95);
-  put(g, rb(1.16, 0.004, 0.03, 0.001), emissive(0xfff1dc, night ? 2.5 : 0.6), 0, 2.231, -1.95, { cast: false });
+  put(g, rb(1.16, 0.004, 0.03, 0.001), emissive(0xfff1dc, night ? 1.7 : 0.5), 0, 2.231, -1.95, { cast: false });
   for (const s of [1, -1]) put(g, new THREE.CylinderGeometry(0.002, 0.002, 0.75, 6), matte(0x222222), s * 0.5, 2.62, -1.95);
   const pendant = new THREE.SpotLight(0xfff0d8, night ? 9 : 2, 4, 1.1, 0.9, 1.4); pendant.position.set(0, 2.2, -1.95); pendant.target.position.set(0, 0.7, -1.9); g.add(pendant, pendant.target);
 
@@ -437,7 +401,7 @@ function workRoom(g, screenMat, update, night, out) {
 }
 
 function gamingRoom(g, screenMat, update, night, out) {
-  shell(g, { wall: plaster('#2a2b31', { strength: 0.8 }), floor: concrete('#3d3f44', { repeat: [3, 3], rough: 0.22 }), ceil: 0x1b1c20, skirting: matte(0x16171a, 0.6) });
+  shell(g, { wall: plaster('#2a2b31', { strength: 0.8 }), floor: concrete('#3d3f44', { repeat: [3, 3], rough: 0.5 }), ceil: 0x1b1c20, skirting: matte(0x16171a, 0.6) });
   const top = new THREE.MeshPhysicalMaterial({ color: 0x141518, roughness: 0.45, clearcoat: 0.5, clearcoatRoughness: 0.3 });
   deskFrame(g, top, matte(0x0d0e10, 0.4, 0.6), 'work');
   const strips = [];
@@ -508,10 +472,10 @@ function gamingRoom(g, screenMat, update, night, out) {
   // RGB floor lamp in the corner + neon wave on the left wall
   const stick = emissive(0x00e5ff, 3); put(g, new THREE.CylinderGeometry(0.012, 0.012, 1.7, 12), stick, -2.75, 0.9, -2.3, { cast: false }); strips.push(stick);
   put(g, new THREE.CylinderGeometry(0.08, 0.09, 0.02, 24), matte(0x111111), -2.75, 0.01, -2.3);
-  const cornerLight = new THREE.PointLight(0x00e5ff, 4, 3.5, 1.6); cornerLight.position.set(-2.6, 1.2, -2.2); g.add(cornerLight);
+  const cornerLight = new THREE.PointLight(0x00e5ff, 2.6, 3.5, 1.6); cornerLight.position.set(-2.6, 1.2, -2.2); g.add(cornerLight);
   const wave = []; for (let i = 0; i <= 40; i++) wave.push([-ROOM.W / 2 + 0.03, 1.6 + Math.sin(i * 0.5) * 0.14 * Math.sin(i * 0.08), -1.9 + i * 0.045]);
   const neonM = emissive(0xff3df2, 3); tube(wave, 0.011, neonM, g, 200).castShadow = false;
-  const neonL = new THREE.PointLight(0xff3df2, 3, 3, 1.8); neonL.position.set(-2.6, 1.6, -1.0); g.add(neonL);
+  const neonL = new THREE.PointLight(0xff3df2, 2.2, 3, 1.8); neonL.position.set(-2.6, 1.6, -1.0); g.add(neonL);
   framedPrint(g, { x: ROOM.W / 2 - 0.015, y: 1.6, z: -0.5, ry: -Math.PI / 2, w: 0.6, h: 0.85, frame: 0x0b0b0b, mat: '#120c24', draw: (c, W, H) => {
     const gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#1a0f3a'); gr.addColorStop(1, '#ff3d8b'); c.fillStyle = gr; c.fillRect(30, 30, W - 60, H - 60);
     c.fillStyle = '#ffd36b'; c.beginPath(); c.arc(W / 2, H * 0.55, 150, 0, Math.PI * 2); c.fill();

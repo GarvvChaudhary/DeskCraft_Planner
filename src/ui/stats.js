@@ -51,9 +51,9 @@ function compute(days) {
 
 function insights(c) {
   const out = [];
-  if (!c.tasks.length) return ['Plan and complete a few days of tasks to unlock insights.'];
+  if (!c.tasks.some((t) => t.done)) return ['Tick off a few tasks over a couple of days and the patterns will show up here.'];
   const best = c.planned.slice().sort((a, b) => b.ratio - a.ratio || b.done - a.done)[0];
-  if (best) out.push(`Your best day was <b>${fmtDate(best.d, { weekday: 'short', month: 'short', day: 'numeric' })}</b> — ${best.done}/${best.total} done.`);
+  if (best?.done) out.push(`Your best day was <b>${fmtDate(best.d, { weekday: 'short', month: 'short', day: 'numeric' })}</b> — ${best.done}/${best.total} done.`);
   const ph = c.hours.indexOf(Math.max(...c.hours));
   if (c.hours[ph]) out.push(`You finish the most tasks around <b>${String(ph).padStart(2, '0')}:00</b>. Protect that slot for deep work.`);
   const wdNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

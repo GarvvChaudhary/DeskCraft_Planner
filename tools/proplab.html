@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Prop lab</title>
+<style>html,body{margin:0;height:100%;background:#202226;overflow:hidden}#v{width:100%;height:100%}#ui{position:fixed;top:10px;left:10px;font:12px monospace;color:#ccc}a{color:#ccc;margin-right:10px}</style></head>
+<body><div id="v"></div><div id="ui"><a href="?p=chair">chair</a><a href="?p=fig">fig</a><a href="?p=echeveria">echeveria</a></div>
+<script type="module">
+// Dev-only viewer for tuning room props (not part of the build).
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { officeChair, fiddleLeafFig, echeveria } from '../src/scene/props.js';
+const q = new URLSearchParams(location.search), which = q.get('p') || 'chair';
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(devicePixelRatio); r.setSize(innerWidth, innerHeight);
+r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; document.getElementById('v').appendChild(r.domElement);
+const s = new THREE.Scene(); s.background = new THREE.Color(0xd9d4cb);
+s.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.6;
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial({ color: 0xbfb6a8, roughness: 0.8 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; s.add(floor);
+const sun = new THREE.DirectionalLight(0xfff3e0, 2.2); sun.position.set(-2, 3, 1.5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); s.add(sun);
+const prop = which === 'fig' ? fiddleLeafFig() : which === 'echeveria' ? echeveria() : officeChair();
+s.add(prop);
+const box = new THREE.Box3().setFromObject(prop), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+const cam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.01, 50);
+const d = Math.max(size.x, size.y, size.z) * 2.2;
+const yaw = Number(q.get('yaw') ?? 0.7), pitch = Number(q.get('pitch') ?? 0.25);
+cam.position.set(c.x + Math.sin(yaw) * d * Math.cos(pitch), c.y + Math.sin(pitch) * d, c.z - Math.cos(yaw) * d * Math.cos(pitch));
+const ctl = new OrbitControls(cam, r.domElement); ctl.target.copy(c);
+r.setAnimationLoop(() => { ctl.update(); r.render(s, cam); });
+</script></body></html>

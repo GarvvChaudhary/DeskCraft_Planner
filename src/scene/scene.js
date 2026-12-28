@@ -38,7 +38,8 @@ export function createScene(container, { onCaption } = {}) {
   const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
   const composer = new EffectComposer(renderer, rt);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.5, 2.2);
+  // Soft, tight halo on light sources only: a high threshold keeps lit surfaces out of it.
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.3, 0.32, 2.8);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
@@ -115,7 +116,7 @@ export function createScene(container, { onCaption } = {}) {
     world.add(room.group);
     const gaming = state.settings.room === 'gaming';
     renderer.toneMappingExposure = gaming ? 1.05 : night ? 0.9 : 1.0;
-    bloom.strength = gaming ? 0.8 : night ? 0.6 : 0.35;
+    bloom.strength = gaming ? 0.42 : night ? 0.26 : 0.12;
     drawScreen();
     captureReflections();
   }
@@ -261,6 +262,8 @@ export function createScene(container, { onCaption } = {}) {
     const w = container.clientWidth, h = container.clientHeight;
     if (!w || !h || (w === lastW && h === lastH)) return;
     lastW = w; lastH = h;
+    // portrait screens need a wider lens to keep the desk and build pad in frame
+    camera.fov = w / h < 0.8 ? 72 : w / h < 1.2 ? 60 : 50;
     renderer.setSize(w, h, false); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(container); resize();

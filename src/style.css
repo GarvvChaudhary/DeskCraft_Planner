@@ -673,3 +673,14 @@ button.sw:hover { transform: scale(1.12); }
   .yg { grid-template-columns: 30px 1fr; } .yg-acts { grid-column: 2; }
   .yg-form { grid-template-columns: 1fr; }
 }
+
+/* ---------- phones ---------- */
+@media (max-width: 640px) {
+  .task { grid-template-columns: 30px minmax(0, 1fr) auto; row-gap: 4px; }
+  .task .t-acts { grid-column: 2 / -1; justify-content: flex-start; margin: -4px 0 0 -8px; }
+  .build-card { left: 12px; right: 12px; bottom: 76px; width: auto; padding: 12px 14px; gap: 6px; }
+  .build-card .bc-name { font-size: 20px; }
+  .build-card .bc-sub { display: none; }
+  .big3 .b3 { grid-template-columns: 36px minmax(0, 1fr); }
+  .big3 .b3 .roman { font-size: 28px; }
+}
